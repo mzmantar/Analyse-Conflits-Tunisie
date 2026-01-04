@@ -1,0 +1,37 @@
+---
+title: "Analyse des conflits armés en Tunisie (UCDP)"
+subtitle: "Exploration des données de conflits"
+author: "Mohamed Mehdi ZMANTAR"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+---
+
+## Présentation
+
+Ce projet présente une **analyse des conflits armés en Tunisie**, basée sur les données du **Uppsala Conflict Data Program (UCDP)**. L'objectif principal de cette analyse est d'explorer les dynamiques des conflits armés dans le pays, en mettant en lumière les types de violences, les acteurs impliqués, les évolutions temporelles et les tendances géographiques. À travers l'utilisation d'outils d'analyse de données, nous cherchons à comprendre les facteurs qui influencent la survenue de ces conflits.
+
+Les résultats sont présentés sous forme de **graphes interactifs**, **cartes**, et **analyses descriptives** qui permettent une exploration dynamique des données.
+
+## Comment naviguer
+
+- La section **"Projects"** dans la barre latérale vous permet d'accéder directement au document Quarto du projet.
+- Le site est rendu en **HTML** pour une exploration interactive. Si vous préférez un **format PDF**, installez [TinyTeX](https://yihui.org/tinytex/) et utilisez la commande `quarto render` avec le format PDF.
+- Le fichier principal de l'analyse est **`analyse-conflits-tunisie.qmd`**, qui contient :
+  - Le code pour l'importation et le nettoyage des données.
+  - Les visualisations des tendances et des analyses géographiques.
+  - Des analyses statistiques et descriptives des différents types de conflits en Tunisie.
+
+## Données
+
+Les données utilisées dans ce projet proviennent du **UCDP**. Pour exécuter le projet, vous devez placer les fichiers de données dans le dossier `data/` (par exemple, `ucdp_tunisia.csv`). Le fichier principal qui contient le code et les visualisations est **`qmd/analyse-conflits-tunisie.qmd`**.
+
+Vous pouvez aussi adapter le code pour examiner les données sous différents angles ou effectuer d'autres analyses.
+
+## Auteur
+
+Ce projet a été réalisé par **Mohamed Mehdi ZMANTAR**, ingénieur en science des données, passionné par l'étude des dynamiques sociales et politiques à travers l'analyse de données. 
+
+Vous pouvez le contacter par email : [mohamedmehdi.zmantar@gmail.com](mailto:mohamedmehdi.zmantar@gmail.com).

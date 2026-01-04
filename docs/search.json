@@ -1,0 +1,389 @@
+[
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html",
+    "href": "qmd/analyse-conflits-tunisie.html",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "",
+    "text": "Cette analyse porte sur des événements de violence politique et de conflit armé en Tunisie, issus de l’extraction UCDP (format proche UCDP-GED). Le jeu de données décrit des événements (localisation, date, acteurs, type de violence, décès par catégorie).\n\n\n\n\nDécrire la structure des événements (nombre, période, qualité des informations)\nDécrire les types de violence (State-based / Non-state / One-sided)\nIdentifier les acteurs et dyades dominantes\nÉtudier l’évolution temporelle (événements et décès)\nÉtudier la dimension spatiale (gouvernorats/coordonnées)\nAnalyser la létalité et la part de victimes civiles\nRéaliser des analyses croisées (type × temps, type × espace, acteurs × létalité)\n\n\n\n\nAnalyse descriptive + exploratoire : tableaux, proportions, distributions, visualisations, et quelques modèles simples (avec prudence vu n≈189).",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#contexte-de-létude",
+    "href": "qmd/analyse-conflits-tunisie.html#contexte-de-létude",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "",
+    "text": "Cette analyse porte sur des événements de violence politique et de conflit armé en Tunisie, issus de l’extraction UCDP (format proche UCDP-GED). Le jeu de données décrit des événements (localisation, date, acteurs, type de violence, décès par catégorie).",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#objectifs-de-lanalyse",
+    "href": "qmd/analyse-conflits-tunisie.html#objectifs-de-lanalyse",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "",
+    "text": "Décrire la structure des événements (nombre, période, qualité des informations)\nDécrire les types de violence (State-based / Non-state / One-sided)\nIdentifier les acteurs et dyades dominantes\nÉtudier l’évolution temporelle (événements et décès)\nÉtudier la dimension spatiale (gouvernorats/coordonnées)\nAnalyser la létalité et la part de victimes civiles\nRéaliser des analyses croisées (type × temps, type × espace, acteurs × létalité)",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#méthodologie",
+    "href": "qmd/analyse-conflits-tunisie.html#méthodologie",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "",
+    "text": "Analyse descriptive + exploratoire : tableaux, proportions, distributions, visualisations, et quelques modèles simples (avec prudence vu n≈189).",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#importation-du-fichier-csv-brut",
+    "href": "qmd/analyse-conflits-tunisie.html#importation-du-fichier-csv-brut",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "3.1 Importation du fichier CSV brut",
+    "text": "3.1 Importation du fichier CSV brut\n\nfile_path &lt;- \"../csv/conflict_data_tun.csv\"\n\nif (!file.exists(file_path)) {\n  stop(\"Fichier introuvable : \", file_path)\n}\n\n# Lire normalement mais nettoyer la 2e ligne (métadonnées)\ndf_raw &lt;- read_csv(file_path, show_col_types = FALSE)\n# Supprimer la ligne de métadonnées (ligne 1 après les en-têtes)\ndf_raw &lt;- df_raw %&gt;% filter(row_number() != 1)\ncat(\"Données chargées :\", nrow(df_raw), \"lignes |\", ncol(df_raw), \"colonnes\\n\\n\")\n\nDonnées chargées : 124 lignes | 50 colonnes",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#nettoyage-des-métadonnées-ucdp",
+    "href": "qmd/analyse-conflits-tunisie.html#nettoyage-des-métadonnées-ucdp",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "3.2 Nettoyage des métadonnées UCDP",
+    "text": "3.2 Nettoyage des métadonnées UCDP\n\n# Nettoyage des métadonnées : toute valeur qui commence par \"#\"\ndf &lt;- df_raw %&gt;%\n  mutate(across(\n    where(is.character),\n    ~ ifelse(str_detect(.x, \"^#\"), NA_character_, .x)\n  )) %&gt;%\n  rename(annee = year)",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#conversion-des-variables-numériques",
+    "href": "qmd/analyse-conflits-tunisie.html#conversion-des-variables-numériques",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "3.3 Conversion des variables numériques",
+    "text": "3.3 Conversion des variables numériques\n\ndf &lt;- df %&gt;%\n  mutate(\n    annee = suppressWarnings(as.integer(annee)),\n    latitude = suppressWarnings(as.numeric(latitude)),\n    longitude = suppressWarnings(as.numeric(longitude)),\n    meilleur_estime = suppressWarnings(as.numeric(best)),\n    estime_haut = suppressWarnings(as.numeric(high)),\n    estime_bas = suppressWarnings(as.numeric(low)),\n    deces_a = suppressWarnings(as.numeric(deaths_a)),\n    deces_b = suppressWarnings(as.numeric(deaths_b)),\n    deces_civils = suppressWarnings(as.numeric(deaths_civilians)),\n    deces_inconnus = suppressWarnings(as.numeric(deaths_unknown))\n  ) %&gt;%\n  select(-best, -high, -low, -deaths_a, -deaths_b, -deaths_civilians, -deaths_unknown) %&gt;%\n  # Validation : les décès ne peuvent pas être négatifs\n  mutate(across(c(meilleur_estime, estime_haut, estime_bas, deces_a, deces_b, deces_civils, deces_inconnus),\n                ~ ifelse(!is.na(.) & . &lt; 0, NA_real_, .)))",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#conversion-des-dates",
+    "href": "qmd/analyse-conflits-tunisie.html#conversion-des-dates",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "3.4 Conversion des dates",
+    "text": "3.4 Conversion des dates\n\ndf &lt;- df %&gt;%\n  mutate(\n    date_start = as.POSIXct(date_start, format = \"%Y-%m-%d %H:%M:%OS\"),\n    date_end = as.POSIXct(date_end, format = \"%Y-%m-%d %H:%M:%OS\")\n  )",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#typage-du-type-de-violence",
+    "href": "qmd/analyse-conflits-tunisie.html#typage-du-type-de-violence",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "3.5 Typage du type de violence",
+    "text": "3.5 Typage du type de violence\n\ndf &lt;- df %&gt;%\n  rename(type_violence = type_of_violence) %&gt;%\n  mutate(\n    type_violence = factor(\n      type_violence,\n      levels = c(1, 2, 3),\n      labels = c(\"Basé sur l'État\", \"Non-état\", \"Unilatéral\")\n    )\n  )",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#variables-binaires-et-nettoyage-final",
+    "href": "qmd/analyse-conflits-tunisie.html#variables-binaires-et-nettoyage-final",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "3.6 Variables binaires et nettoyage final",
+    "text": "3.6 Variables binaires et nettoyage final\n\ndf$active_year &lt;- as.logical(df$active_year)\ndf$number_of_sources[df$number_of_sources &lt; 0] &lt;- NA\n\n# Nettoyage FINAL des facteurs pollués\ndf &lt;- df %&gt;%\n  mutate(\n    side_a = as.character(side_a),\n    side_b = as.character(side_b),\n    country = as.character(country),\n    iso3 = as.character(iso3),\n    region = as.character(region),\n    adm_1 = as.character(adm_1),\n    adm_2 = as.character(adm_2)\n  ) %&gt;%\n  mutate(\n    side_a = ifelse(str_detect(side_a, \"^#\"), NA, side_a),\n    side_b = ifelse(str_detect(side_b, \"^#\"), NA, side_b),\n    country = ifelse(str_detect(country, \"^#\"), NA, country),\n    iso3 = ifelse(str_detect(iso3, \"^#\"), NA, iso3),\n    region = ifelse(str_detect(region, \"^#\"), NA, region),\n    adm_1 = ifelse(str_detect(adm_1, \"^#\"), NA, adm_1),\n    adm_2 = ifelse(str_detect(adm_2, \"^#\"), NA, adm_2)\n  ) %&gt;%\n  mutate(\n    side_a = factor(side_a),\n    side_b = factor(side_b),\n    country = factor(country),\n    iso3 = factor(iso3),\n    region = factor(region)\n  )\n\ncat(\"\\nNettoyage terminé\\n\")\n\n\nNettoyage terminé",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#qualité-des-données",
+    "href": "qmd/analyse-conflits-tunisie.html#qualité-des-données",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "3.7 Qualité des données",
+    "text": "3.7 Qualité des données\n\n3.7.1 Aperçu des données\n\n# Afficher seulement les colonnes essentielles\ndf %&gt;%\n  select(id, annee, type_violence, side_a, side_b, adm_1, meilleur_estime, deces_civils, date_start) %&gt;%\n  head(10) %&gt;%\n  kable()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nid\nannee\ntype_violence\nside_a\nside_b\nadm_1\nmeilleur_estime\ndeces_civils\ndate_start\n\n\n\n\n205521\n2015\nUnilatéral\nIS\nCivilians\nTunis governorate\n21\n21\n2015-03-18\n\n\n205545\n2015\nUnilatéral\nIS\nCivilians\nSousse governorate\n38\n38\n2015-06-26\n\n\n205564\n2015\nUnilatéral\nAQIM\nCivilians\nKassérine governorate\n1\n1\n2015-10-11\n\n\n258313\n2018\nUnilatéral\nAQIM\nCivilians\nKassérine governorate\n1\n1\n2018-06-23\n\n\n19917\n2002\nUnilatéral\nal-Qaida\nCivilians\nMedenine governorate\n21\n20\n2002-04-11\n\n\n32010\n2011\nBasé sur l’État\nGovernment of Tunisia\nAQIM\nSiliana governorate\n7\n0\n2011-05-18\n\n\n32009\n2011\nBasé sur l’État\nGovernment of Tunisia\nAQIM\nKebili governorate\n1\n0\n2011-09-21\n\n\n31972\n2012\nBasé sur l’État\nGovernment of Tunisia\nAQIM\nSfax governorate\n2\n0\n2012-02-02\n\n\n45126\n2012\nBasé sur l’État\nGovernment of Tunisia\nAQIM\nKassérine governorate\n1\n0\n2012-12-10\n\n\n45128\n2013\nBasé sur l’État\nGovernment of Tunisia\nAQIM\nKassérine governorate\n1\n0\n2013-06-02\n\n\n\n\n\n\n\n3.7.2 Dimensions et structure\n\ncat(\"=== STRUCTURE DES DONNÉES ===\\n\")\n\n=== STRUCTURE DES DONNÉES ===\n\ncat(\"Nombre de lignes :\", nrow(df), \"\\n\")\n\nNombre de lignes : 124 \n\ncat(\"Nombre de colonnes :\", ncol(df), \"\\n\")\n\nNombre de colonnes : 50 \n\ncat(\"Période couverte :\", min(df$annee, na.rm = TRUE), \"-\", max(df$annee, na.rm = TRUE), \"\\n\")\n\nPériode couverte : 2002 - 2023 \n\ncat(\"Événements avec décès documentés :\", sum(!is.na(df$meilleur_estime)), \n    \"(\", round(100*sum(!is.na(df$meilleur_estime))/nrow(df), 1), \"%)\\n\")\n\nÉvénements avec décès documentés : 124 ( 100 %)\n\n\n\nsummary(df)\n\n       id            relid               annee      active_year     code_status                type_violence\n Min.   : 19917   Length:124         Min.   :2002   Mode :logical   Length:124         Basé sur l'État:119  \n 1st Qu.:193286   Class :character   1st Qu.:2014   FALSE:66        Class :character   Non-état       :  0  \n Median :219517   Mode  :character   Median :2016   TRUE :58        Mode  :character   Unilatéral     :  5  \n Mean   :230269                      Mean   :2016                                                           \n 3rd Qu.:276512                      3rd Qu.:2018                                                           \n Max.   :506281                      Max.   :2023                                                           \n                                                                                                            \n conflict_dset_id conflict_new_id conflict_name       dyad_dset_id    dyad_new_id     dyad_name         side_a_dset_id \n Min.   :  234    Min.   :  343   Length:124         Min.   :  234   Min.   :  973   Length:124         Min.   :110.0  \n 1st Qu.:  343    1st Qu.:  343   Class :character   1st Qu.:10882   1st Qu.:10882   Class :character   1st Qu.:110.0  \n Median :  343    Median :  343   Mode  :character   Median :10882   Median :10882   Mode  :character   Median :110.0  \n Mean   : 2153    Mean   : 2157                      Mean   :11988   Mean   :12011                      Mean   :124.2  \n 3rd Qu.:  343    3rd Qu.:  343                      3rd Qu.:14744   3rd Qu.:14744                      3rd Qu.:110.0  \n Max.   :14333    Max.   :14333                      Max.   :14747   Max.   :14747                      Max.   :769.0  \n                                                                                                                       \n side_a_new_id                     side_a    side_b_dset_id side_b_new_id        side_b   number_of_sources\n Min.   :110.0   al-Qaida             :  1   Min.   : 234   Min.   :   1   AQIM     :70   Min.   : 1.000   \n 1st Qu.:110.0   AQIM                 :  2   1st Qu.: 539   1st Qu.: 539   Civilians: 5   1st Qu.: 1.000   \n Median :110.0   Government of Tunisia:119   Median : 539   Median : 539   IS       :16   Median : 2.000   \n Mean   :124.2   IS                   :  2   Mean   :2430   Mean   :2027   JAK-T    :33   Mean   : 2.707   \n 3rd Qu.:110.0                               3rd Qu.:6359   3rd Qu.:6359                  3rd Qu.: 3.000   \n Max.   :769.0                               Max.   :9999   Max.   :6359                  Max.   :11.000   \n                                                                                          NA's   :1        \n source_article     source_office      source_date        source_headline    source_original      where_prec   \n Length:124         Length:124         Length:124         Length:124         Length:124         Min.   :1.000  \n Class :character   Class :character   Class :character   Class :character   Class :character   1st Qu.:2.000  \n Mode  :character   Mode  :character   Mode  :character   Mode  :character   Mode  :character   Median :2.000  \n                                                                                                Mean   :2.081  \n                                                                                                3rd Qu.:2.000  \n                                                                                                Max.   :5.000  \n                                                                                                               \n where_coordinates  where_description     adm_1              adm_2              latitude       longitude     \n Length:124         Length:124         Length:124         Length:124         Min.   :32.95   Min.   : 8.344  \n Class :character   Class :character   Class :character   Class :character   1st Qu.:35.14   1st Qu.: 8.650  \n Mode  :character   Mode  :character   Mode  :character   Mode  :character   Median :35.18   Median : 8.852  \n                                                                             Mean   :35.25   Mean   : 9.160  \n                                                                             3rd Qu.:35.40   3rd Qu.: 9.206  \n                                                                             Max.   :36.81   Max.   :11.300  \n                                                                                                             \n   geom_wkt          priogrid_gid       country     iso3       country_id     region    event_clarity     date_prec    \n Length:124         Min.   :176783   Tunisia:124   TUN:124   Min.   :616   Africa:124   Min.   :1.000   Min.   :1.000  \n Class :character   1st Qu.:180378                           1st Qu.:616                1st Qu.:1.000   1st Qu.:1.000  \n Mode  :character   Median :180378                           Median :616                Median :1.000   Median :1.000  \n                    Mean   :180390                           Mean   :616                Mean   :1.032   Mean   :1.105  \n                    3rd Qu.:180379                           3rd Qu.:616                3rd Qu.:1.000   3rd Qu.:1.000  \n                    Max.   :182541                           Max.   :616                Max.   :2.000   Max.   :4.000  \n                                                                                                                       \n   date_start                     date_end                       gwnoa      gwnob         meilleur_estime \n Min.   :2002-04-11 00:00:00   Min.   :2002-04-11 00:00:00   Min.   :616   Mode:logical   Min.   : 0.000  \n 1st Qu.:2014-11-16 06:00:00   1st Qu.:2014-11-16 06:00:00   1st Qu.:616   NA's:124       1st Qu.: 1.000  \n Median :2016-03-03 12:00:00   Median :2016-03-03 12:00:00   Median :616                  Median : 2.000  \n Mean   :2016-07-28 14:54:11   Mean   :2016-07-28 23:48:23   Mean   :616                  Mean   : 3.476  \n 3rd Qu.:2018-06-26 18:00:00   3rd Qu.:2018-06-26 18:00:00   3rd Qu.:616                  3rd Qu.: 3.000  \n Max.   :2023-12-27 00:00:00   Max.   :2023-12-27 00:00:00   Max.   :616                  Max.   :57.000  \n                                                             NA's   :5                                    \n  estime_haut       estime_bas        deces_a          deces_b        deces_civils     deces_inconnus   \n Min.   : 1.000   Min.   : 0.000   Min.   : 0.000   Min.   : 0.000   Min.   : 0.0000   Min.   :0.00000  \n 1st Qu.: 1.000   1st Qu.: 1.000   1st Qu.: 0.000   1st Qu.: 0.000   1st Qu.: 0.0000   1st Qu.:0.00000  \n Median : 2.000   Median : 2.000   Median : 0.000   Median : 1.000   Median : 0.0000   Median :0.00000  \n Mean   : 3.702   Mean   : 3.452   Mean   : 1.121   Mean   : 1.492   Mean   : 0.8226   Mean   :0.04032  \n 3rd Qu.: 4.000   3rd Qu.: 3.000   3rd Qu.: 1.000   3rd Qu.: 2.000   3rd Qu.: 0.0000   3rd Qu.:0.00000  \n Max.   :57.000   Max.   :57.000   Max.   :15.000   Max.   :38.000   Max.   :38.0000   Max.   :2.00000  \n                                                                                                        \n\n\n\n\n3.7.3 Valeurs manquantes (top 15)\n\nna_table &lt;- df %&gt;%\n  summarise(across(everything(), ~ sum(is.na(.)))) %&gt;%\n  pivot_longer(everything(), names_to = \"variable\", values_to = \"na_count\") %&gt;%\n  arrange(desc(na_count))\n\nhead(na_table, 15) %&gt;% kable()\n\n\n\n\nvariable\nna_count\n\n\n\n\ngwnob\n124\n\n\nadm_2\n60\n\n\nsource_original\n18\n\n\nwhere_description\n11\n\n\ngwnoa\n5\n\n\nsource_headline\n2\n\n\nnumber_of_sources\n1\n\n\nsource_office\n1\n\n\nsource_date\n1\n\n\nid\n0\n\n\nrelid\n0\n\n\nannee\n0\n\n\nactive_year\n0\n\n\ncode_status\n0\n\n\ntype_violence\n0\n\n\n\n\n\n\n\n3.7.4 Contrôle des duplicats\n\ndf %&gt;%\n  summarise(\n    n = n(),\n    n_id_unique = n_distinct(id, na.rm = TRUE),\n    n_relid_unique = n_distinct(relid, na.rm = TRUE),\n    dup_relid = sum(duplicated(relid) & !is.na(relid))\n  ) %&gt;%\n  kable()\n\n\n\n\nn\nn_id_unique\nn_relid_unique\ndup_relid\n\n\n\n\n124\n124\n124\n0",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#taille-période-et-volume-global",
+    "href": "qmd/analyse-conflits-tunisie.html#taille-période-et-volume-global",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "4.1 Taille, période et volume global",
+    "text": "4.1 Taille, période et volume global\n\nresume_global &lt;- df %&gt;%\n  summarise(\n    n_events = n(),\n    year_min = min(annee, na.rm = TRUE),\n    year_max = max(annee, na.rm = TRUE),\n    total_deaths = sum(meilleur_estime, na.rm = TRUE),\n    total_civilians = sum(deces_civils, na.rm = TRUE),\n    pct_civilians = 100 * total_civilians / total_deaths\n  )\n\nresume_global %&gt;% kable(digits = 1)\n\n\n\n\n\n\n\n\n\n\n\n\nn_events\nyear_min\nyear_max\ntotal_deaths\ntotal_civilians\npct_civilians\n\n\n\n\n124\n2002\n2023\n431\n102\n23.7",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#types-de-violence",
+    "href": "qmd/analyse-conflits-tunisie.html#types-de-violence",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "4.2 Types de violence",
+    "text": "4.2 Types de violence\n\ntype_stats &lt;- df %&gt;%\n  count(type_violence, sort = TRUE) %&gt;%\n  mutate(pct = 100 * n / sum(n))\n\ntype_stats %&gt;% kable(digits = 1)\n\n\n\n\ntype_violence\nn\npct\n\n\n\n\nBasé sur l’État\n119\n96\n\n\nUnilatéral\n5\n4\n\n\n\n\nggplot(type_stats, aes(x = fct_reorder(type_violence, n), y = n)) +\n  geom_col(fill = \"steelblue\") +\n  coord_flip() +\n  labs(\n    title = \"Répartition des événements par type de violence\",\n    x = \"Type de violence\",\n    y = \"Nombre d'événements\"\n  )",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#distribution-de-la-létalité",
+    "href": "qmd/analyse-conflits-tunisie.html#distribution-de-la-létalité",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "4.3 Distribution de la létalité",
+    "text": "4.3 Distribution de la létalité\n\ndf %&gt;%\n  filter(!is.na(meilleur_estime)) %&gt;%\n  summarise(\n    n_obs = n(),\n    median = median(meilleur_estime),\n    mean = mean(meilleur_estime),\n    sd = sd(meilleur_estime),\n    q25 = quantile(meilleur_estime, 0.25),\n    q75 = quantile(meilleur_estime, 0.75)\n  ) %&gt;%\n  kable(digits = 2)\n\n\n\n\nn_obs\nmedian\nmean\nsd\nq25\nq75\n\n\n\n\n124\n2\n3.48\n6.75\n1\n3\n\n\n\n\nggplot(df %&gt;% filter(!is.na(meilleur_estime)), aes(x = meilleur_estime)) +\n  geom_histogram(bins = 30, fill = \"darkred\", alpha = 0.7) +\n  geom_vline(xintercept = median(df$meilleur_estime, na.rm = TRUE), \n             linetype = \"dashed\", color = \"blue\") +\n  labs(\n    title = \"Distribution des décès par événement\",\n    x = \"Nombre de décès\",\n    y = \"Nombre d'événements\"\n  )",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#événements-par-année",
+    "href": "qmd/analyse-conflits-tunisie.html#événements-par-année",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "5.1 Événements par année",
+    "text": "5.1 Événements par année\n\nevents_year &lt;- df %&gt;%\n  filter(!is.na(annee)) %&gt;%\n  count(annee, name = \"n_events\") %&gt;%\n  arrange(annee)\n\nevents_year %&gt;% kable()\n\n\n\n\nannee\nn_events\n\n\n\n\n2002\n1\n\n\n2011\n2\n\n\n2012\n2\n\n\n2013\n8\n\n\n2014\n22\n\n\n2015\n26\n\n\n2016\n15\n\n\n2017\n10\n\n\n2018\n13\n\n\n2019\n9\n\n\n2020\n5\n\n\n2021\n9\n\n\n2022\n1\n\n\n2023\n1\n\n\n\n\nggplot(events_year, aes(x = annee, y = n_events)) +\n  geom_line(color = \"darkred\") +\n  geom_point(size = 2) +\n  labs(\n    title = \"Évolution annuelle du nombre d'événements\",\n    x = \"Année\",\n    y = \"Nombre d'événements\"\n  )",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#décès-par-année",
+    "href": "qmd/analyse-conflits-tunisie.html#décès-par-année",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "5.2 Décès par année",
+    "text": "5.2 Décès par année\n\ndeaths_year &lt;- df %&gt;%\n  filter(!is.na(annee)) %&gt;%\n  group_by(annee) %&gt;%\n  summarise(\n    deaths_best = sum(meilleur_estime, na.rm = TRUE),\n    deaths_civ = sum(deces_civils, na.rm = TRUE),\n    .groups = \"drop\"\n  ) %&gt;%\n  arrange(annee)\n\ndeaths_year %&gt;% kable()\n\n\n\n\nannee\ndeaths_best\ndeaths_civ\n\n\n\n\n2002\n21\n20\n\n\n2011\n8\n0\n\n\n2012\n3\n0\n\n\n2013\n29\n0\n\n\n2014\n51\n2\n\n\n2015\n135\n61\n\n\n2016\n88\n11\n\n\n2017\n15\n0\n\n\n2018\n25\n1\n\n\n2019\n20\n1\n\n\n2020\n12\n1\n\n\n2021\n18\n5\n\n\n2022\n3\n0\n\n\n2023\n3\n0\n\n\n\n\nggplot(deaths_year, aes(x = annee, y = deaths_best)) +\n  geom_line(color = \"darkred\") +\n  geom_point(size = 2) +\n  labs(\n    title = \"Évolution annuelle des décès\",\n    x = \"Année\",\n    y = \"Décès totaux\"\n  )\n\n\n\n\n\n\n\nggplot(deaths_year, aes(x = annee, y = deaths_civ)) +\n  geom_line(color = \"orange\") +\n  geom_point(size = 2) +\n  labs(\n    title = \"Évolution annuelle des décès civils\",\n    x = \"Année\",\n    y = \"Décès civils\"\n  )",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#acteurs-side-a",
+    "href": "qmd/analyse-conflits-tunisie.html#acteurs-side-a",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "6.1 Acteurs (Side A)",
+    "text": "6.1 Acteurs (Side A)\n\nsideA_stats &lt;- df %&gt;%\n  filter(!is.na(side_a)) %&gt;%\n  count(side_a, sort = TRUE) %&gt;%\n  mutate(\n    pct = 100 * n / sum(n),\n    pct_cum = cumsum(pct)\n  )\n\nsideA_stats %&gt;% head(15) %&gt;% kable(digits = 1)\n\n\n\n\nside_a\nn\npct\npct_cum\n\n\n\n\nGovernment of Tunisia\n119\n96.0\n96.0\n\n\nAQIM\n2\n1.6\n97.6\n\n\nIS\n2\n1.6\n99.2\n\n\nal-Qaida\n1\n0.8\n100.0\n\n\n\n\ntopA &lt;- sideA_stats %&gt;% slice_head(n = 15)\n\nggplot(topA, aes(x = fct_reorder(side_a, n), y = n)) +\n  geom_col(fill = \"steelblue\") +\n  coord_flip() +\n  labs(\n    title = \"Top 15 acteurs (Partie A)\",\n    x = \"Acteur\",\n    y = \"Nombre d'événements\"\n  )",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#dyades",
+    "href": "qmd/analyse-conflits-tunisie.html#dyades",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "6.2 Dyades",
+    "text": "6.2 Dyades\n\ndyad_stats &lt;- df %&gt;%\n  filter(!is.na(dyad_name)) %&gt;%\n  count(dyad_name, sort = TRUE) %&gt;%\n  mutate(pct = 100 * n / sum(n))\n\ndyad_stats %&gt;% head(15) %&gt;% kable(digits = 1)\n\n\n\n\ndyad_name\nn\npct\n\n\n\n\nGovernment of Tunisia - AQIM\n70\n56.5\n\n\nGovernment of Tunisia - JAK-T\n33\n26.6\n\n\nGovernment of Tunisia - IS\n16\n12.9\n\n\nAQIM - Civilians\n2\n1.6\n\n\nIS - Civilians\n2\n1.6\n\n\nal-Qaida - Civilians\n1\n0.8",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#concentration-pareto",
+    "href": "qmd/analyse-conflits-tunisie.html#concentration-pareto",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "6.3 Concentration (Pareto)",
+    "text": "6.3 Concentration (Pareto)\n\nsideA_stats %&gt;%\n  mutate(rank = row_number()) %&gt;%\n  filter(rank %in% c(1, 3, 5, 10, 15)) %&gt;%\n  select(rank, side_a, n, pct, pct_cum) %&gt;%\n  kable(digits = 1)\n\n\n\n\nrank\nside_a\nn\npct\npct_cum\n\n\n\n\n1\nGovernment of Tunisia\n119\n96.0\n96.0\n\n\n3\nIS\n2\n1.6\n99.2",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#gouvernorats-adm_1",
+    "href": "qmd/analyse-conflits-tunisie.html#gouvernorats-adm_1",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "7.1 Gouvernorats (adm_1)",
+    "text": "7.1 Gouvernorats (adm_1)\n\nadm1_stats &lt;- df %&gt;%\n  filter(!is.na(adm_1)) %&gt;%\n  count(adm_1, sort = TRUE) %&gt;%\n  mutate(pct = 100 * n / sum(n))\n\nadm1_stats %&gt;% head(15) %&gt;% kable(digits = 1)\n\n\n\n\nadm_1\nn\npct\n\n\n\n\nKassérine governorate\n68\n54.8\n\n\nSidi Bou Zid governorate\n18\n14.5\n\n\nLe Kef governorate\n9\n7.3\n\n\nMedenine governorate\n9\n7.3\n\n\nTunis governorate\n6\n4.8\n\n\nSousse governorate\n4\n3.2\n\n\nGafsa governorate\n3\n2.4\n\n\nJendouba governorate\n3\n2.4\n\n\nKebili governorate\n2\n1.6\n\n\nSfax governorate\n1\n0.8\n\n\nSiliana governorate\n1\n0.8\n\n\n\n\ntop_adm1 &lt;- adm1_stats %&gt;% slice_head(n = 15)\n\nggplot(top_adm1, aes(x = fct_reorder(adm_1, n), y = n)) +\n  geom_col(fill = \"darkgreen\") +\n  coord_flip() +\n  labs(\n    title = \"Top 15 gouvernorats par nombre d'événements\",\n    x = \"Gouvernorat\",\n    y = \"Nombre d'événements\"\n  )",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#nuage-géographique",
+    "href": "qmd/analyse-conflits-tunisie.html#nuage-géographique",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "7.2 Nuage géographique",
+    "text": "7.2 Nuage géographique\n\ndf_geo &lt;- df %&gt;%\n  filter(!is.na(latitude), !is.na(longitude))\n\nggplot(df_geo, aes(x = longitude, y = latitude)) +\n  geom_point(alpha = 0.7, color = \"red\") +\n  labs(\n    title = \"Localisation des événements\",\n    x = \"Longitude\",\n    y = \"Latitude\"\n  )",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#létalité-selon-type",
+    "href": "qmd/analyse-conflits-tunisie.html#létalité-selon-type",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "8.1 Létalité selon type",
+    "text": "8.1 Létalité selon type\n\nby_type &lt;- df %&gt;%\n  group_by(type_violence) %&gt;%\n  summarise(\n    events = n(),\n    total_deaths = sum(meilleur_estime, na.rm = TRUE),\n    mean_deaths = mean(meilleur_estime, na.rm = TRUE),\n    median_deaths = median(meilleur_estime, na.rm = TRUE),\n    .groups = \"drop\"\n  )\n\nby_type %&gt;% kable(digits = 2)\n\n\n\n\ntype_violence\nevents\ntotal_deaths\nmean_deaths\nmedian_deaths\n\n\n\n\nBasé sur l’État\n119\n349\n2.93\n2\n\n\nUnilatéral\n5\n82\n16.40\n21\n\n\n\n\nggplot(df %&gt;% filter(!is.na(meilleur_estime), !is.na(type_violence)), \n       aes(x = type_violence, y = meilleur_estime)) +\n  geom_boxplot(fill = \"lightblue\") +\n  labs(\n    title = \"Décès par événement selon le type de violence\",\n    x = \"Type de violence\",\n    y = \"Décès (meilleur_estime)\"\n  )",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#part-de-civils",
+    "href": "qmd/analyse-conflits-tunisie.html#part-de-civils",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "8.2 Part de civils",
+    "text": "8.2 Part de civils\n\ndf &lt;- df %&gt;%\n  mutate(\n    civilian_share = case_when(\n      is.na(meilleur_estime) | is.na(deces_civils) ~ NA_real_,\n      meilleur_estime == 0 ~ NA_real_,\n      TRUE ~ deces_civils / meilleur_estime\n    )\n  )\n\n# Statistiques globales\ndf %&gt;%\n  filter(!is.na(civilian_share)) %&gt;%\n  summarise(\n    n_obs = n(),\n    median = median(civilian_share),\n    mean = mean(civilian_share),\n    min = min(civilian_share),\n    max = max(civilian_share)\n  ) %&gt;%\n  kable(digits = 3)\n\n\n\n\nn_obs\nmedian\nmean\nmin\nmax\n\n\n\n\n114\n0\n0.116\n0\n1\n\n\n\n\n# Par type de violence\ndf %&gt;%\n  group_by(type_violence) %&gt;%\n  summarise(\n    median_civ_share = median(civilian_share, na.rm = TRUE),\n    mean_civ_share = mean(civilian_share, na.rm = TRUE),\n    .groups = \"drop\"\n  ) %&gt;%\n  kable(digits = 2)\n\n\n\n\ntype_violence\nmedian_civ_share\nmean_civ_share\n\n\n\n\nBasé sur l’État\n0\n0.08\n\n\nUnilatéral\n1\n0.99",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#totaux-par-catégorie",
+    "href": "qmd/analyse-conflits-tunisie.html#totaux-par-catégorie",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "9.1 Totaux par catégorie",
+    "text": "9.1 Totaux par catégorie\n\nvictims &lt;- df %&gt;%\n  summarise(\n    deces_a = sum(deces_a, na.rm = TRUE),\n    deces_b = sum(deces_b, na.rm = TRUE),\n    deces_civils = sum(deces_civils, na.rm = TRUE),\n    deces_inconnus = sum(deces_inconnus, na.rm = TRUE)\n  ) %&gt;%\n  pivot_longer(everything(), names_to = \"categorie\", values_to = \"total\") %&gt;%\n  mutate(pct = 100 * total / sum(total))\n\nvictims %&gt;% kable(digits = 1)\n\n\n\n\ncategorie\ntotal\npct\n\n\n\n\ndeces_a\n139\n32.3\n\n\ndeces_b\n185\n42.9\n\n\ndeces_civils\n102\n23.7\n\n\ndeces_inconnus\n5\n1.2\n\n\n\n\nggplot(victims, aes(x = categorie, y = total)) +\n  geom_col(fill = \"coral\") +\n  labs(\n    title = \"Répartition des décès par catégorie\",\n    x = \"Catégorie\",\n    y = \"Total des décès\"\n  ) +\n  theme(axis.text.x = element_text(angle = 45, hjust = 1))",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#événements-les-plus-meurtriers",
+    "href": "qmd/analyse-conflits-tunisie.html#événements-les-plus-meurtriers",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "9.2 Événements les plus meurtriers",
+    "text": "9.2 Événements les plus meurtriers\n\ntop_events &lt;- df %&gt;%\n  filter(!is.na(meilleur_estime)) %&gt;%\n  arrange(desc(meilleur_estime)) %&gt;%\n  select(annee, date_start, where_coordinates, adm_1, type_violence, side_a, side_b, meilleur_estime, deces_civils) %&gt;%\n  head(10)\n\ntop_events %&gt;% kable()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nannee\ndate_start\nwhere_coordinates\nadm_1\ntype_violence\nside_a\nside_b\nmeilleur_estime\ndeces_civils\n\n\n\n\n2016\n2016-03-07\nBen Gardane town\nMedenine governorate\nBasé sur l’État\nGovernment of Tunisia\nIS\n57\n7\n\n\n2015\n2015-06-26\nRIU Imperial Marhaba hotel\nSousse governorate\nUnilatéral\nIS\nCivilians\n38\n38\n\n\n2015\n2015-03-18\nTunis city\nTunis governorate\nUnilatéral\nIS\nCivilians\n21\n21\n\n\n2002\n2002-04-11\nDjerba town\nMedenine governorate\nUnilatéral\nal-Qaida\nCivilians\n21\n20\n\n\n2014\n2014-07-17\nJebel Chaambi\nKassérine governorate\nBasé sur l’État\nGovernment of Tunisia\nAQIM\n16\n0\n\n\n2015\n2015-11-24\nTunis city\nTunis governorate\nBasé sur l’État\nGovernment of Tunisia\nIS\n13\n0\n\n\n2015\n2015-04-23\nJebel Selloum\nKassérine governorate\nBasé sur l’État\nGovernment of Tunisia\nJAK-T\n12\n0\n\n\n2013\n2013-07-29\nJebel Chaambi\nKassérine governorate\nBasé sur l’État\nGovernment of Tunisia\nAQIM\n9\n0\n\n\n2015\n2015-03-28\nJebel Sidi Aïch\nGafsa governorate\nBasé sur l’État\nGovernment of Tunisia\nAQIM\n9\n0\n\n\n2018\n2018-07-08\nAin Soltane municipality\nJendouba governorate\nBasé sur l’État\nGovernment of Tunisia\nAQIM\n9\n0",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#type-de-violence-année",
+    "href": "qmd/analyse-conflits-tunisie.html#type-de-violence-année",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "10.1 Type de violence × année",
+    "text": "10.1 Type de violence × année\n\ntype_year &lt;- df %&gt;%\n  filter(!is.na(annee), !is.na(type_violence)) %&gt;%\n  count(annee, type_violence)\n\nggplot(type_year, aes(x = annee, y = n, fill = type_violence)) +\n  geom_col(position = \"stack\") +\n  labs(\n    title = \"Composition annuelle des événements par type de violence\",\n    x = \"Année\",\n    y = \"Nombre d'événements\",\n    fill = \"Type\"\n  ) +\n  scale_fill_brewer(palette = \"Set2\")",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#gouvernorat-type-de-violence-heatmap",
+    "href": "qmd/analyse-conflits-tunisie.html#gouvernorat-type-de-violence-heatmap",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "10.2 Gouvernorat × type de violence (heatmap)",
+    "text": "10.2 Gouvernorat × type de violence (heatmap)\n\ntop_adm1_names &lt;- df %&gt;%\n  count(adm_1, sort = TRUE) %&gt;%\n  filter(!is.na(adm_1)) %&gt;%\n  slice_head(n = 10) %&gt;%\n  pull(adm_1)\n\ncross_heat &lt;- df %&gt;%\n  filter(adm_1 %in% top_adm1_names, !is.na(type_violence)) %&gt;%\n  count(adm_1, type_violence)\n\nggplot(cross_heat, aes(x = type_violence, y = fct_reorder(adm_1, n, sum), fill = n)) +\n  geom_tile() +\n  scale_fill_gradient(low = \"white\", high = \"darkred\") +\n  labs(\n    title = \"Heatmap : Gouvernorat (Top 10) × Type de violence\",\n    x = \"Type de violence\",\n    y = \"Gouvernorat\",\n    fill = \"Nb\"\n  )",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#synthèse-des-résultats",
+    "href": "qmd/analyse-conflits-tunisie.html#synthèse-des-résultats",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "11.1 Synthèse des résultats",
+    "text": "11.1 Synthèse des résultats\n\nsynthese &lt;- list(\n  total_events = nrow(df),\n  periode = paste0(min(df$annee, na.rm = TRUE), \"–\", max(df$annee, na.rm = TRUE)),\n  total_deaths = sum(df$meilleur_estime, na.rm = TRUE),\n  total_civils = sum(df$deces_civils, na.rm = TRUE),\n  pct_civils = if(sum(df$meilleur_estime, na.rm = TRUE) &gt; 0) {\n    round(100 * sum(df$deces_civils, na.rm = TRUE) / sum(df$meilleur_estime, na.rm = TRUE), 1)\n  } else {\n    NA\n  }\n)\n\ncat(\"=== SYNTHÈSE DE L'ANALYSE ===\\n\\n\")\n\n=== SYNTHÈSE DE L'ANALYSE ===\n\ncat(\"- Nombre total d'événements :\", synthese$total_events, \"\\n\")\n\n- Nombre total d'événements : 124 \n\ncat(\"- Période couverte :\", synthese$periode, \"\\n\")\n\n- Période couverte : 2002–2023 \n\ncat(\"- Total des décès (meilleur_estime) :\", synthese$total_deaths, \"\\n\")\n\n- Total des décès (meilleur_estime) : 431 \n\ncat(\"- Décès civils :\", synthese$total_civils, \n    \"soit\", synthese$pct_civils, \"% du total\\n\")\n\n- Décès civils : 102 soit 23.7 % du total",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#implications-pratiques",
+    "href": "qmd/analyse-conflits-tunisie.html#implications-pratiques",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "11.2 Implications pratiques",
+    "text": "11.2 Implications pratiques\n\nAppui à la compréhension de la dynamique sécuritaire : périodes de pics, hotspots spatiaux, acteurs dominants\nAide à l’orientation des politiques publiques et de la prévention (ciblage territorial et temporel)",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#limites-de-létude",
+    "href": "qmd/analyse-conflits-tunisie.html#limites-de-létude",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "11.3 Limites de l’étude",
+    "text": "11.3 Limites de l’étude\n\nDonnées événementielles : dépendance à la couverture médiatique et aux sources\nAnalyse descriptive : pas d’identification causale\nn relativement petit (Tunisie) → prudence dans la généralisation",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#perspectives",
+    "href": "qmd/analyse-conflits-tunisie.html#perspectives",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "11.4 Perspectives",
+    "text": "11.4 Perspectives\n\nCartographie avancée (sf) + densités spatiales\nModèles plus riches : ajout d’acteurs/regions comme effets\nComparaison régionale (Maghreb) ou avant/après périodes clés",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#conclusion-finale",
+    "href": "qmd/analyse-conflits-tunisie.html#conclusion-finale",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "11.5 Conclusion finale",
+    "text": "11.5 Conclusion finale\nCette analyse fournit une base robuste pour comprendre les dynamiques de conflits en Tunisie : qui, où, quand, quel type, combien de victimes, et comment la dynamique évolue dans le temps et l’espace.\n\nSource des données : Uppsala Conflict Data Program (UCDP) - https://data.humdata.org",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "",
+    "text": "Ce projet présente une analyse des conflits armés en Tunisie, basée sur les données du Uppsala Conflict Data Program (UCDP). L’objectif principal de cette analyse est d’explorer les dynamiques des conflits armés dans le pays, en mettant en lumière les types de violences, les acteurs impliqués, les évolutions temporelles et les tendances géographiques. À travers l’utilisation d’outils d’analyse de données, nous cherchons à comprendre les facteurs qui influencent la survenue de ces conflits.\nLes résultats sont présentés sous forme de graphes interactifs, cartes, et analyses descriptives qui permettent une exploration dynamique des données."
+  },
+  {
+    "objectID": "index.html#présentation",
+    "href": "index.html#présentation",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "",
+    "text": "Ce projet présente une analyse des conflits armés en Tunisie, basée sur les données du Uppsala Conflict Data Program (UCDP). L’objectif principal de cette analyse est d’explorer les dynamiques des conflits armés dans le pays, en mettant en lumière les types de violences, les acteurs impliqués, les évolutions temporelles et les tendances géographiques. À travers l’utilisation d’outils d’analyse de données, nous cherchons à comprendre les facteurs qui influencent la survenue de ces conflits.\nLes résultats sont présentés sous forme de graphes interactifs, cartes, et analyses descriptives qui permettent une exploration dynamique des données."
+  },
+  {
+    "objectID": "index.html#comment-naviguer",
+    "href": "index.html#comment-naviguer",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "2 Comment naviguer",
+    "text": "2 Comment naviguer\n\nLa section “Projects” dans la barre latérale vous permet d’accéder directement au document Quarto du projet.\nLe site est rendu en HTML pour une exploration interactive. Si vous préférez un format PDF, installez TinyTeX et utilisez la commande quarto render avec le format PDF.\nLe fichier principal de l’analyse est analyse-conflits-tunisie.qmd, qui contient :\n\nLe code pour l’importation et le nettoyage des données.\nLes visualisations des tendances et des analyses géographiques.\nDes analyses statistiques et descriptives des différents types de conflits en Tunisie."
+  },
+  {
+    "objectID": "index.html#données",
+    "href": "index.html#données",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "3 Données",
+    "text": "3 Données\nLes données utilisées dans ce projet proviennent du UCDP. Pour exécuter le projet, vous devez placer les fichiers de données dans le dossier data/ (par exemple, ucdp_tunisia.csv). Le fichier principal qui contient le code et les visualisations est qmd/analyse-conflits-tunisie.qmd.\nVous pouvez aussi adapter le code pour examiner les données sous différents angles ou effectuer d’autres analyses."
+  },
+  {
+    "objectID": "index.html#auteur",
+    "href": "index.html#auteur",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "4 Auteur",
+    "text": "4 Auteur\nCe projet a été réalisé par Mohamed Mehdi ZMANTAR, ingénieur en science des données, passionné par l’étude des dynamiques sociales et politiques à travers l’analyse de données.\nVous pouvez le contacter par email : mohamedmehdi.zmantar@gmail.com."
+  }
+]

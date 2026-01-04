@@ -1,0 +1,40 @@
+project:
+  type: website
+  output-dir: docs
+  render: 
+    - "*.qmd"
+    - "qmd/*.qmd"
+  
+
+website:
+  title: "Analyse des conflits armés en Tunisie (UCDP)"
+  sidebar:
+    style: "docked"
+    search: true
+    contents:
+      - section: Project
+        contents:
+          - qmd/analyse-conflits-tunisie.qmd
+      
+format:
+  html:
+    theme: cosmo
+    css: thpe.css
+    toc: true
+    number-sections: true
+    #embed-resources: true
+  pdf:
+    toc: false
+    number-sections: true
+    colorlinks: true
+    papersize: a4
+    geometry:
+      - top=20mm
+      - left=25mm
+      - bottom=25mm
+bibliography: bib.bib
+csl: apa.csl
+
+execute:
+  freeze: false
+  cache: false

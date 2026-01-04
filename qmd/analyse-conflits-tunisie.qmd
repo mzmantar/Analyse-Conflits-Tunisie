@@ -1,0 +1,615 @@
+---
+title: "Analyse des conflits armés en Tunisie (UCDP)"
+subtitle: "Étude descriptive et exploratoire"
+author: "Mohamed Mehdi ZMANTAR"
+date: today
+format:
+  html:
+    code-fold: false
+    code-tools: true
+    toc: true
+    toc-depth: 3
+    number-sections: true
+execute:
+  warning: false
+  message: false
+---
+
+# Introduction
+
+## Contexte de l'étude
+
+Cette analyse porte sur des événements de violence politique et de conflit armé en Tunisie, issus de l'extraction UCDP (format proche UCDP-GED). Le jeu de données décrit des événements (localisation, date, acteurs, type de violence, décès par catégorie).
+
+## Objectifs de l'analyse
+
+- Décrire la structure des événements (nombre, période, qualité des informations)
+- Décrire les types de violence (State-based / Non-state / One-sided)
+- Identifier les acteurs et dyades dominantes
+- Étudier l'évolution temporelle (événements et décès)
+- Étudier la dimension spatiale (gouvernorats/coordonnées)
+- Analyser la létalité et la part de victimes civiles
+- Réaliser des analyses croisées (type × temps, type × espace, acteurs × létalité)
+
+## Méthodologie
+
+Analyse descriptive + exploratoire : tableaux, proportions, distributions, visualisations, et quelques modèles simples (avec prudence vu n≈189).
+
+# Préparation de l'environnement
+
+```{r setup}
+# Chargement des packages
+library(tidyverse)
+library(lubridate)
+library(knitr)
+library(scales)
+library(forcats)
+
+options(width = 120)
+theme_set(theme_minimal(base_size = 12))
+```
+
+# Inspection et nettoyage des données
+
+## Importation du fichier CSV brut
+
+```{r import}
+file_path <- "../csv/conflict_data_tun.csv"
+
+if (!file.exists(file_path)) {
+  stop("Fichier introuvable : ", file_path)
+}
+
+# Lire normalement mais nettoyer la 2e ligne (métadonnées)
+df_raw <- read_csv(file_path, show_col_types = FALSE)
+# Supprimer la ligne de métadonnées (ligne 1 après les en-têtes)
+df_raw <- df_raw %>% filter(row_number() != 1)
+cat("Données chargées :", nrow(df_raw), "lignes |", ncol(df_raw), "colonnes\n\n")
+```
+
+## Nettoyage des métadonnées UCDP
+
+```{r clean_metadata}
+# Nettoyage des métadonnées : toute valeur qui commence par "#"
+df <- df_raw %>%
+  mutate(across(
+    where(is.character),
+    ~ ifelse(str_detect(.x, "^#"), NA_character_, .x)
+  )) %>%
+  rename(annee = year)
+```
+
+## Conversion des variables numériques
+
+```{r convert_numeric}
+df <- df %>%
+  mutate(
+    annee = suppressWarnings(as.integer(annee)),
+    latitude = suppressWarnings(as.numeric(latitude)),
+    longitude = suppressWarnings(as.numeric(longitude)),
+    meilleur_estime = suppressWarnings(as.numeric(best)),
+    estime_haut = suppressWarnings(as.numeric(high)),
+    estime_bas = suppressWarnings(as.numeric(low)),
+    deces_a = suppressWarnings(as.numeric(deaths_a)),
+    deces_b = suppressWarnings(as.numeric(deaths_b)),
+    deces_civils = suppressWarnings(as.numeric(deaths_civilians)),
+    deces_inconnus = suppressWarnings(as.numeric(deaths_unknown))
+  ) %>%
+  select(-best, -high, -low, -deaths_a, -deaths_b, -deaths_civilians, -deaths_unknown) %>%
+  # Validation : les décès ne peuvent pas être négatifs
+  mutate(across(c(meilleur_estime, estime_haut, estime_bas, deces_a, deces_b, deces_civils, deces_inconnus),
+                ~ ifelse(!is.na(.) & . < 0, NA_real_, .)))
+```
+
+## Conversion des dates
+
+```{r convert_dates}
+df <- df %>%
+  mutate(
+    date_start = as.POSIXct(date_start, format = "%Y-%m-%d %H:%M:%OS"),
+    date_end = as.POSIXct(date_end, format = "%Y-%m-%d %H:%M:%OS")
+  )
+```
+
+## Typage du type de violence
+
+```{r type_violence}
+df <- df %>%
+  rename(type_violence = type_of_violence) %>%
+  mutate(
+    type_violence = factor(
+      type_violence,
+      levels = c(1, 2, 3),
+      labels = c("Basé sur l'État", "Non-état", "Unilatéral")
+    )
+  )
+```
+
+## Variables binaires et nettoyage final
+
+```{r clean_final}
+df$active_year <- as.logical(df$active_year)
+df$number_of_sources[df$number_of_sources < 0] <- NA
+
+# Nettoyage FINAL des facteurs pollués
+df <- df %>%
+  mutate(
+    side_a = as.character(side_a),
+    side_b = as.character(side_b),
+    country = as.character(country),
+    iso3 = as.character(iso3),
+    region = as.character(region),
+    adm_1 = as.character(adm_1),
+    adm_2 = as.character(adm_2)
+  ) %>%
+  mutate(
+    side_a = ifelse(str_detect(side_a, "^#"), NA, side_a),
+    side_b = ifelse(str_detect(side_b, "^#"), NA, side_b),
+    country = ifelse(str_detect(country, "^#"), NA, country),
+    iso3 = ifelse(str_detect(iso3, "^#"), NA, iso3),
+    region = ifelse(str_detect(region, "^#"), NA, region),
+    adm_1 = ifelse(str_detect(adm_1, "^#"), NA, adm_1),
+    adm_2 = ifelse(str_detect(adm_2, "^#"), NA, adm_2)
+  ) %>%
+  mutate(
+    side_a = factor(side_a),
+    side_b = factor(side_b),
+    country = factor(country),
+    iso3 = factor(iso3),
+    region = factor(region)
+  )
+
+cat("\nNettoyage terminé\n")
+```
+
+## Qualité des données
+
+### Aperçu des données
+
+```{r data_preview}
+# Afficher seulement les colonnes essentielles
+df %>%
+  select(id, annee, type_violence, side_a, side_b, adm_1, meilleur_estime, deces_civils, date_start) %>%
+  head(10) %>%
+  kable()
+```
+
+### Dimensions et structure
+
+```{r data_structure}
+cat("=== STRUCTURE DES DONNÉES ===\n")
+cat("Nombre de lignes :", nrow(df), "\n")
+cat("Nombre de colonnes :", ncol(df), "\n")
+cat("Période couverte :", min(df$annee, na.rm = TRUE), "-", max(df$annee, na.rm = TRUE), "\n")
+cat("Événements avec décès documentés :", sum(!is.na(df$meilleur_estime)), 
+    "(", round(100*sum(!is.na(df$meilleur_estime))/nrow(df), 1), "%)\n")
+```
+
+```{r data_skim}
+summary(df)
+```
+
+### Valeurs manquantes (top 15)
+
+```{r missing_values}
+na_table <- df %>%
+  summarise(across(everything(), ~ sum(is.na(.)))) %>%
+  pivot_longer(everything(), names_to = "variable", values_to = "na_count") %>%
+  arrange(desc(na_count))
+
+head(na_table, 15) %>% kable()
+```
+
+### Contrôle des duplicats
+
+```{r duplicates}
+df %>%
+  summarise(
+    n = n(),
+    n_id_unique = n_distinct(id, na.rm = TRUE),
+    n_relid_unique = n_distinct(relid, na.rm = TRUE),
+    dup_relid = sum(duplicated(relid) & !is.na(relid))
+  ) %>%
+  kable()
+```
+
+# Analyses descriptives
+
+## Taille, période et volume global
+
+```{r global_stats}
+resume_global <- df %>%
+  summarise(
+    n_events = n(),
+    year_min = min(annee, na.rm = TRUE),
+    year_max = max(annee, na.rm = TRUE),
+    total_deaths = sum(meilleur_estime, na.rm = TRUE),
+    total_civilians = sum(deces_civils, na.rm = TRUE),
+    pct_civilians = 100 * total_civilians / total_deaths
+  )
+
+resume_global %>% kable(digits = 1)
+```
+
+## Types de violence
+
+```{r violence_types}
+type_stats <- df %>%
+  count(type_violence, sort = TRUE) %>%
+  mutate(pct = 100 * n / sum(n))
+
+type_stats %>% kable(digits = 1)
+
+ggplot(type_stats, aes(x = fct_reorder(type_violence, n), y = n)) +
+  geom_col(fill = "steelblue") +
+  coord_flip() +
+  labs(
+    title = "Répartition des événements par type de violence",
+    x = "Type de violence",
+    y = "Nombre d'événements"
+  )
+```
+
+## Distribution de la létalité
+
+```{r lethality_dist}
+df %>%
+  filter(!is.na(meilleur_estime)) %>%
+  summarise(
+    n_obs = n(),
+    median = median(meilleur_estime),
+    mean = mean(meilleur_estime),
+    sd = sd(meilleur_estime),
+    q25 = quantile(meilleur_estime, 0.25),
+    q75 = quantile(meilleur_estime, 0.75)
+  ) %>%
+  kable(digits = 2)
+
+ggplot(df %>% filter(!is.na(meilleur_estime)), aes(x = meilleur_estime)) +
+  geom_histogram(bins = 30, fill = "darkred", alpha = 0.7) +
+  geom_vline(xintercept = median(df$meilleur_estime, na.rm = TRUE), 
+             linetype = "dashed", color = "blue") +
+  labs(
+    title = "Distribution des décès par événement",
+    x = "Nombre de décès",
+    y = "Nombre d'événements"
+  )
+```
+
+# Évolution temporelle
+
+## Événements par année
+
+```{r events_year}
+events_year <- df %>%
+  filter(!is.na(annee)) %>%
+  count(annee, name = "n_events") %>%
+  arrange(annee)
+
+events_year %>% kable()
+
+ggplot(events_year, aes(x = annee, y = n_events)) +
+  geom_line(color = "darkred") +
+  geom_point(size = 2) +
+  labs(
+    title = "Évolution annuelle du nombre d'événements",
+    x = "Année",
+    y = "Nombre d'événements"
+  )
+```
+
+## Décès par année
+
+```{r deaths_year}
+deaths_year <- df %>%
+  filter(!is.na(annee)) %>%
+  group_by(annee) %>%
+  summarise(
+    deaths_best = sum(meilleur_estime, na.rm = TRUE),
+    deaths_civ = sum(deces_civils, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  arrange(annee)
+
+deaths_year %>% kable()
+
+ggplot(deaths_year, aes(x = annee, y = deaths_best)) +
+  geom_line(color = "darkred") +
+  geom_point(size = 2) +
+  labs(
+    title = "Évolution annuelle des décès",
+    x = "Année",
+    y = "Décès totaux"
+  )
+
+ggplot(deaths_year, aes(x = annee, y = deaths_civ)) +
+  geom_line(color = "orange") +
+  geom_point(size = 2) +
+  labs(
+    title = "Évolution annuelle des décès civils",
+    x = "Année",
+    y = "Décès civils"
+  )
+```
+
+# Analyse des acteurs
+
+## Acteurs (Side A)
+
+```{r side_a}
+sideA_stats <- df %>%
+  filter(!is.na(side_a)) %>%
+  count(side_a, sort = TRUE) %>%
+  mutate(
+    pct = 100 * n / sum(n),
+    pct_cum = cumsum(pct)
+  )
+
+sideA_stats %>% head(15) %>% kable(digits = 1)
+
+topA <- sideA_stats %>% slice_head(n = 15)
+
+ggplot(topA, aes(x = fct_reorder(side_a, n), y = n)) +
+  geom_col(fill = "steelblue") +
+  coord_flip() +
+  labs(
+    title = "Top 15 acteurs (Partie A)",
+    x = "Acteur",
+    y = "Nombre d'événements"
+  )
+```
+
+## Dyades
+
+```{r dyads}
+dyad_stats <- df %>%
+  filter(!is.na(dyad_name)) %>%
+  count(dyad_name, sort = TRUE) %>%
+  mutate(pct = 100 * n / sum(n))
+
+dyad_stats %>% head(15) %>% kable(digits = 1)
+```
+
+## Concentration (Pareto)
+
+```{r pareto}
+sideA_stats %>%
+  mutate(rank = row_number()) %>%
+  filter(rank %in% c(1, 3, 5, 10, 15)) %>%
+  select(rank, side_a, n, pct, pct_cum) %>%
+  kable(digits = 1)
+```
+
+# Analyse spatiale
+
+## Gouvernorats (adm_1)
+
+```{r governorates}
+adm1_stats <- df %>%
+  filter(!is.na(adm_1)) %>%
+  count(adm_1, sort = TRUE) %>%
+  mutate(pct = 100 * n / sum(n))
+
+adm1_stats %>% head(15) %>% kable(digits = 1)
+
+top_adm1 <- adm1_stats %>% slice_head(n = 15)
+
+ggplot(top_adm1, aes(x = fct_reorder(adm_1, n), y = n)) +
+  geom_col(fill = "darkgreen") +
+  coord_flip() +
+  labs(
+    title = "Top 15 gouvernorats par nombre d'événements",
+    x = "Gouvernorat",
+    y = "Nombre d'événements"
+  )
+```
+
+## Nuage géographique
+
+```{r geo_scatter}
+df_geo <- df %>%
+  filter(!is.na(latitude), !is.na(longitude))
+
+ggplot(df_geo, aes(x = longitude, y = latitude)) +
+  geom_point(alpha = 0.7, color = "red") +
+  labs(
+    title = "Localisation des événements",
+    x = "Longitude",
+    y = "Latitude"
+  )
+```
+
+# Analyse des types de violence
+
+## Létalité selon type
+
+```{r lethality_by_type}
+by_type <- df %>%
+  group_by(type_violence) %>%
+  summarise(
+    events = n(),
+    total_deaths = sum(meilleur_estime, na.rm = TRUE),
+    mean_deaths = mean(meilleur_estime, na.rm = TRUE),
+    median_deaths = median(meilleur_estime, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+by_type %>% kable(digits = 2)
+
+ggplot(df %>% filter(!is.na(meilleur_estime), !is.na(type_violence)), 
+       aes(x = type_violence, y = meilleur_estime)) +
+  geom_boxplot(fill = "lightblue") +
+  labs(
+    title = "Décès par événement selon le type de violence",
+    x = "Type de violence",
+    y = "Décès (meilleur_estime)"
+  )
+```
+
+## Part de civils
+
+```{r civilian_share}
+df <- df %>%
+  mutate(
+    civilian_share = case_when(
+      is.na(meilleur_estime) | is.na(deces_civils) ~ NA_real_,
+      meilleur_estime == 0 ~ NA_real_,
+      TRUE ~ deces_civils / meilleur_estime
+    )
+  )
+
+# Statistiques globales
+df %>%
+  filter(!is.na(civilian_share)) %>%
+  summarise(
+    n_obs = n(),
+    median = median(civilian_share),
+    mean = mean(civilian_share),
+    min = min(civilian_share),
+    max = max(civilian_share)
+  ) %>%
+  kable(digits = 3)
+
+# Par type de violence
+df %>%
+  group_by(type_violence) %>%
+  summarise(
+    median_civ_share = median(civilian_share, na.rm = TRUE),
+    mean_civ_share = mean(civilian_share, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  kable(digits = 2)
+```
+
+# Analyse des victimes
+
+## Totaux par catégorie
+
+```{r victims_category}
+victims <- df %>%
+  summarise(
+    deces_a = sum(deces_a, na.rm = TRUE),
+    deces_b = sum(deces_b, na.rm = TRUE),
+    deces_civils = sum(deces_civils, na.rm = TRUE),
+    deces_inconnus = sum(deces_inconnus, na.rm = TRUE)
+  ) %>%
+  pivot_longer(everything(), names_to = "categorie", values_to = "total") %>%
+  mutate(pct = 100 * total / sum(total))
+
+victims %>% kable(digits = 1)
+
+ggplot(victims, aes(x = categorie, y = total)) +
+  geom_col(fill = "coral") +
+  labs(
+    title = "Répartition des décès par catégorie",
+    x = "Catégorie",
+    y = "Total des décès"
+  ) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+## Événements les plus meurtriers
+
+```{r top_events}
+top_events <- df %>%
+  filter(!is.na(meilleur_estime)) %>%
+  arrange(desc(meilleur_estime)) %>%
+  select(annee, date_start, where_coordinates, adm_1, type_violence, side_a, side_b, meilleur_estime, deces_civils) %>%
+  head(10)
+
+top_events %>% kable()
+```
+
+# Analyses croisées
+
+## Type de violence × année
+
+```{r type_year_cross}
+type_year <- df %>%
+  filter(!is.na(annee), !is.na(type_violence)) %>%
+  count(annee, type_violence)
+
+ggplot(type_year, aes(x = annee, y = n, fill = type_violence)) +
+  geom_col(position = "stack") +
+  labs(
+    title = "Composition annuelle des événements par type de violence",
+    x = "Année",
+    y = "Nombre d'événements",
+    fill = "Type"
+  ) +
+  scale_fill_brewer(palette = "Set2")
+```
+
+## Gouvernorat × type de violence (heatmap)
+
+```{r heatmap}
+top_adm1_names <- df %>%
+  count(adm_1, sort = TRUE) %>%
+  filter(!is.na(adm_1)) %>%
+  slice_head(n = 10) %>%
+  pull(adm_1)
+
+cross_heat <- df %>%
+  filter(adm_1 %in% top_adm1_names, !is.na(type_violence)) %>%
+  count(adm_1, type_violence)
+
+ggplot(cross_heat, aes(x = type_violence, y = fct_reorder(adm_1, n, sum), fill = n)) +
+  geom_tile() +
+  scale_fill_gradient(low = "white", high = "darkred") +
+  labs(
+    title = "Heatmap : Gouvernorat (Top 10) × Type de violence",
+    x = "Type de violence",
+    y = "Gouvernorat",
+    fill = "Nb"
+  )
+```
+
+# Conclusion
+
+## Synthèse des résultats
+
+```{r synthesis}
+synthese <- list(
+  total_events = nrow(df),
+  periode = paste0(min(df$annee, na.rm = TRUE), "–", max(df$annee, na.rm = TRUE)),
+  total_deaths = sum(df$meilleur_estime, na.rm = TRUE),
+  total_civils = sum(df$deces_civils, na.rm = TRUE),
+  pct_civils = if(sum(df$meilleur_estime, na.rm = TRUE) > 0) {
+    round(100 * sum(df$deces_civils, na.rm = TRUE) / sum(df$meilleur_estime, na.rm = TRUE), 1)
+  } else {
+    NA
+  }
+)
+
+cat("=== SYNTHÈSE DE L'ANALYSE ===\n\n")
+cat("- Nombre total d'événements :", synthese$total_events, "\n")
+cat("- Période couverte :", synthese$periode, "\n")
+cat("- Total des décès (meilleur_estime) :", synthese$total_deaths, "\n")
+cat("- Décès civils :", synthese$total_civils, 
+    "soit", synthese$pct_civils, "% du total\n")
+```
+
+## Implications pratiques
+
+- Appui à la compréhension de la dynamique sécuritaire : périodes de pics, hotspots spatiaux, acteurs dominants
+- Aide à l'orientation des politiques publiques et de la prévention (ciblage territorial et temporel)
+
+## Limites de l'étude
+
+- Données événementielles : dépendance à la couverture médiatique et aux sources
+- Analyse descriptive : pas d'identification causale
+- n relativement petit (Tunisie) → prudence dans la généralisation
+
+## Perspectives
+
+- Cartographie avancée (sf) + densités spatiales
+- Modèles plus riches : ajout d'acteurs/regions comme effets
+- Comparaison régionale (Maghreb) ou avant/après périodes clés
+
+## Conclusion finale
+
+Cette analyse fournit une base robuste pour comprendre les dynamiques de conflits en Tunisie : qui, où, quand, quel type, combien de victimes, et comment la dynamique évolue dans le temps et l'espace.
+
+---
+
+**Source des données :** Uppsala Conflict Data Program (UCDP) - [https://data.humdata.org](https://data.humdata.org/dataset/ucdp-data-for-tunisia)
