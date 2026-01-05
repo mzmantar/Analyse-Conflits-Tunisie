@@ -44,6 +44,7 @@ library(lubridate)
 library(knitr)
 library(scales)
 library(forcats)
+library(leaflet)
 
 options(width = 120)
 theme_set(theme_minimal(base_size = 12))
@@ -405,17 +406,52 @@ ggplot(top_adm1, aes(x = fct_reorder(adm_1, n), y = n)) +
 ```
 
 ## Nuage géographique
-
-```{r geo_scatter}
+```{r leaflet_map}
 df_geo <- df %>%
   filter(!is.na(latitude), !is.na(longitude))
 
-ggplot(df_geo, aes(x = longitude, y = latitude)) +
-  geom_point(alpha = 0.7, color = "red") +
-  labs(
-    title = "Localisation des événements",
-    x = "Longitude",
-    y = "Latitude"
+# Créer la palette de couleurs selon le type de violence
+pal <- colorFactor(
+  palette = c("blue", "orange", "red"),
+  domain = df_geo$type_violence
+)
+
+# Bornes pour cadrer la Tunisie
+tunisia_bounds <- list(west = 6.5, south = 30, east = 12.5, north = 38.5)
+
+# Carte interactive recentrée sur la Tunisie
+leaflet(df_geo, options = leafletOptions(minZoom = 5, maxZoom = 12)) %>%
+  addTiles() %>%
+  addCircleMarkers(
+    lng = ~longitude,
+    lat = ~latitude,
+    radius = ~sqrt(meilleur_estime) * 2,
+    color = ~pal(type_violence),
+    fillOpacity = 0.6,
+    stroke = TRUE,
+    weight = 1,
+    popup = ~paste0(
+      "<b>Date:</b> ", format(date_start, "%Y-%m-%d"), "<br>",
+      "<b>Lieu:</b> ", adm_1, "<br>",
+      "<b>Type:</b> ", type_violence, "<br>",
+      "<b>Acteurs:</b> ", side_a, " vs ", side_b, "<br>",
+      "<b>Décès:</b> ", meilleur_estime, "<br>",
+      "<b>Décès civils:</b> ", deces_civils
+    )
+  ) %>%
+  addLegend(
+    position = "bottomright",
+    pal = pal,
+    values = ~type_violence,
+    title = "Type de violence",
+    opacity = 1
+  ) %>%
+  setView(lng = 9.5, lat = 34, zoom = 6) %>%
+  setMaxBounds(
+    lng1 = tunisia_bounds$west,
+    lat1 = tunisia_bounds$south,
+    lng2 = tunisia_bounds$east,
+    lat2 = tunisia_bounds$north
   )
 ```
 

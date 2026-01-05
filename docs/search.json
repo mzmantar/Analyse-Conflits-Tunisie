@@ -224,7 +224,7 @@
     "href": "qmd/analyse-conflits-tunisie.html#nuage-géographique",
     "title": "Analyse des conflits armés en Tunisie (UCDP)",
     "section": "7.2 Nuage géographique",
-    "text": "7.2 Nuage géographique\n\ndf_geo &lt;- df %&gt;%\n  filter(!is.na(latitude), !is.na(longitude))\n\nggplot(df_geo, aes(x = longitude, y = latitude)) +\n  geom_point(alpha = 0.7, color = \"red\") +\n  labs(\n    title = \"Localisation des événements\",\n    x = \"Longitude\",\n    y = \"Latitude\"\n  )",
+    "text": "7.2 Nuage géographique\n\ndf_geo &lt;- df %&gt;%\n  filter(!is.na(latitude), !is.na(longitude))\n\n# Créer la palette de couleurs selon le type de violence\npal &lt;- colorFactor(\n  palette = c(\"blue\", \"orange\", \"red\"),\n  domain = df_geo$type_violence\n)\n\n# Bornes pour cadrer la Tunisie\ntunisia_bounds &lt;- list(west = 6.5, south = 30, east = 12.5, north = 38.5)\n\n# Carte interactive recentrée sur la Tunisie\nleaflet(df_geo, options = leafletOptions(minZoom = 5, maxZoom = 12)) %&gt;%\n  addTiles() %&gt;%\n  addCircleMarkers(\n    lng = ~longitude,\n    lat = ~latitude,\n    radius = ~sqrt(meilleur_estime) * 2,\n    color = ~pal(type_violence),\n    fillOpacity = 0.6,\n    stroke = TRUE,\n    weight = 1,\n    popup = ~paste0(\n      \"&lt;b&gt;Date:&lt;/b&gt; \", format(date_start, \"%Y-%m-%d\"), \"&lt;br&gt;\",\n      \"&lt;b&gt;Lieu:&lt;/b&gt; \", adm_1, \"&lt;br&gt;\",\n      \"&lt;b&gt;Type:&lt;/b&gt; \", type_violence, \"&lt;br&gt;\",\n      \"&lt;b&gt;Acteurs:&lt;/b&gt; \", side_a, \" vs \", side_b, \"&lt;br&gt;\",\n      \"&lt;b&gt;Décès:&lt;/b&gt; \", meilleur_estime, \"&lt;br&gt;\",\n      \"&lt;b&gt;Décès civils:&lt;/b&gt; \", deces_civils\n    )\n  ) %&gt;%\n  addLegend(\n    position = \"bottomright\",\n    pal = pal,\n    values = ~type_violence,\n    title = \"Type de violence\",\n    opacity = 1\n  ) %&gt;%\n  setView(lng = 9.5, lat = 34, zoom = 6) %&gt;%\n  setMaxBounds(\n    lng1 = tunisia_bounds$west,\n    lat1 = tunisia_bounds$south,\n    lng2 = tunisia_bounds$east,\n    lat2 = tunisia_bounds$north\n  )",
     "crumbs": [
       "Project",
       "Analyse des conflits armés en Tunisie (UCDP)"
@@ -385,5 +385,16 @@
     "title": "Analyse des conflits armés en Tunisie (UCDP)",
     "section": "4 Auteur",
     "text": "4 Auteur\nCe projet a été réalisé par Mohamed Mehdi ZMANTAR, ingénieur en science des données, passionné par l’étude des dynamiques sociales et politiques à travers l’analyse de données.\nVous pouvez le contacter par email : mohamedmehdi.zmantar@gmail.com."
+  },
+  {
+    "objectID": "qmd/analyse-conflits-tunisie.html#carte-interactive-avec-leaflet",
+    "href": "qmd/analyse-conflits-tunisie.html#carte-interactive-avec-leaflet",
+    "title": "Analyse des conflits armés en Tunisie (UCDP)",
+    "section": "7.3 Carte interactive avec Leaflet",
+    "text": "7.3 Carte interactive avec Leaflet\n\nlibrary(leaflet)\n\ndf_geo &lt;- df %&gt;%\n  filter(!is.na(latitude), !is.na(longitude))\n\n# Créer la palette de couleurs selon le type de violence\npal &lt;- colorFactor(\n  palette = c(\"blue\", \"orange\", \"red\"),\n  domain = df_geo$type_violence\n)\n\n# Carte interactive\nleaflet(df_geo) %&gt;%\n  addTiles() %&gt;%\n  addCircleMarkers(\n    lng = ~longitude,\n    lat = ~latitude,\n    radius = ~sqrt(meilleur_estime) * 2,\n    color = ~pal(type_violence),\n    fillOpacity = 0.6,\n    stroke = TRUE,\n    weight = 1,\n    popup = ~paste0(\n      \"&lt;b&gt;Date:&lt;/b&gt; \", format(date_start, \"%Y-%m-%d\"), \"&lt;br&gt;\",\n      \"&lt;b&gt;Lieu:&lt;/b&gt; \", adm_1, \"&lt;br&gt;\",\n      \"&lt;b&gt;Type:&lt;/b&gt; \", type_violence, \"&lt;br&gt;\",\n      \"&lt;b&gt;Acteurs:&lt;/b&gt; \", side_a, \" vs \", side_b, \"&lt;br&gt;\",\n      \"&lt;b&gt;Décès:&lt;/b&gt; \", meilleur_estime, \"&lt;br&gt;\",\n      \"&lt;b&gt;Décès civils:&lt;/b&gt; \", deces_civils\n    )\n  ) %&gt;%\n  addLegend(\n    position = \"bottomright\",\n    pal = pal,\n    values = ~type_violence,\n    title = \"Type de violence\",\n    opacity = 1\n  ) %&gt;%\n  setView(lng = 9.5, lat = 34, zoom = 6)",
+    "crumbs": [
+      "Project",
+      "Analyse des conflits armés en Tunisie (UCDP)"
+    ]
   }
 ]
